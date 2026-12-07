@@ -1,9 +1,7 @@
 <?php
 session_start();
 
-// =========================================================================
-// 1. INICIALIZAÇÃO DE DADOS (Substituindo o LocalStorage do JS por Sessão PHP)
-// =========================================================================
+
 if (!isset($_SESSION['gs_initialized'])) {
     $_SESSION['gs_categories'] = [
         ['id' => 1, 'nome' => 'Periféricos'],
