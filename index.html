@@ -214,6 +214,87 @@
       align-items: center;
       justify-content: center;
       padding: 1rem;
+      overflow: hidden;
+    }
+
+    .card-img img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+
+    .img-preview-box {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      background-color: var(--bg-main);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    .img-preview-box img {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #0f172a;
+      padding: 4px;
+    }
+
+    .admin-thumb {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #0f172a;
+      padding: 2px;
+      vertical-align: middle;
+    }
+
+    .admin-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 2rem 0;
+    }
+
+    .inline-form {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+
+    .inline-form input {
+      flex: 1;
+      min-width: 220px;
+      background-color: var(--bg-main);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+
+    .cat-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .cat-chip {
+      background-color: var(--bg-main);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
     }
 
     .card-body {
@@ -391,10 +472,21 @@
       </div>
     </section>
 
-    <!-- ADMIN PRODUTOS -->
+    <!-- ADMIN PRODUTOS E CATEGORIAS -->
     <section id="sec-admin" class="section">
       <div class="panel panel-wide">
-        <h2>🛠️ Painel Admin - Gerenciar Produtos</h2>
+        <h2>🛠️ Painel Admin - Gerenciar Categorias e Produtos</h2>
+
+        <h3 style="margin-top: 1.25rem;">Nova Categoria</h3>
+        <form id="form-categoria" class="inline-form" onsubmit="saveCategory(event)">
+          <input type="text" id="cat-nome" placeholder="Nome da categoria (ex.: Consoles, Controles)" required />
+          <button type="submit" class="btn btn-primary">+ Adicionar Categoria</button>
+        </form>
+        <div id="admin-categories-list" class="cat-chips"></div>
+
+        <hr class="admin-divider" />
+
+        <h3>Cadastrar Produto</h3>
         <form id="form-produto" onsubmit="saveProduct(event)" style="margin-top: 1rem;">
           <div class="form-group">
             <label>Nome do Produto</label>
@@ -407,6 +499,18 @@
           <div class="form-group">
             <label>Descrição</label>
             <textarea id="prod-desc" rows="2" required></textarea>
+          </div>
+          <div class="form-group">
+            <label>Foto do Produto (Arquivo ou URL)</label>
+            <input type="file" id="prod-foto-arquivo" accept="image/*" onchange="handleProductImageFile(event)" />
+            <input type="url" id="prod-foto-url" placeholder="Ou cole aqui a URL da imagem (https://...)" oninput="handleProductImageUrl(event)" />
+            <div class="img-preview-box" id="prod-foto-preview-box">
+              <div id="prod-foto-preview"></div>
+              <div style="flex: 1;">
+                <div style="font-size: 0.85rem; color: var(--text-muted);" id="prod-foto-status">Sem foto definida (usará ícone padrão).</div>
+                <button type="button" class="btn btn-outline" style="margin-top: 0.4rem; padding: 0.3rem 0.7rem; font-size: 0.8rem;" onclick="clearProductImage()">Limpar foto</button>
+              </div>
+            </div>
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
             <div class="form-group">
@@ -496,12 +600,12 @@
     ];
 
     const INITIAL_PRODUCTS = [
-      { id: 1, id_categoria: 1, nome: 'Mouse Gamer Logitech G Pro X Superlight', descricao: 'Mouse sem fio ultra leve (63g) com sensor HERO 25K e bateria de até 70 horas.', preco: 689.90, estoque: 15 },
-      { id: 2, id_categoria: 1, nome: 'Teclado Mecânico HyperX Alloy Origins Core', descricao: 'Teclado TKL compacto em alumínio aeronáutico com switches mecânicos e RGB.', preco: 449.90, estoque: 20 },
-      { id: 3, id_categoria: 4, nome: 'Headset Gamer Sem Fio Razer BlackShark V2 Pro', descricao: 'Áudio espacial THX 7.1, drivers TriForce Titanium de 50mm e microfone removível.', preco: 899.00, estoque: 10 },
-      { id: 4, id_categoria: 2, nome: 'Placa de Vídeo NVIDIA GeForce RTX 4060 8GB', descricao: 'Arquitetura Ada Lovelace com DLSS 3, Ray Tracing e refrigeração dual-fan.', preco: 1999.90, estoque: 8 },
-      { id: 5, id_categoria: 3, nome: 'Monitor Gamer AOC Hero 24" 144Hz 1ms IPS', descricao: 'Painel IPS Full HD 144Hz, tempo de resposta 1ms MPRT e AMD FreeSync.', preco: 949.00, estoque: 12 },
-      { id: 6, id_categoria: 2, nome: 'SSD NVMe Kingston Fury Renegade 1TB PCIe 4.0', descricao: 'Leitura de até 7.300MB/s e gravação de 6.000MB/s com dissipador em grafeno.', preco: 579.90, estoque: 25 }
+      { id: 1, id_categoria: 1, nome: 'Mouse Gamer Logitech G Pro X Superlight', descricao: 'Mouse sem fio ultra leve (63g) com sensor HERO 25K e bateria de até 70 horas.', preco: 689.90, estoque: 15, imagem: '' },
+      { id: 2, id_categoria: 1, nome: 'Teclado Mecânico HyperX Alloy Origins Core', descricao: 'Teclado TKL compacto em alumínio aeronáutico com switches mecânicos e RGB.', preco: 449.90, estoque: 20, imagem: '' },
+      { id: 3, id_categoria: 4, nome: 'Headset Gamer Sem Fio Razer BlackShark V2 Pro', descricao: 'Áudio espacial THX 7.1, drivers TriForce Titanium de 50mm e microfone removível.', preco: 899.00, estoque: 10, imagem: '' },
+      { id: 4, id_categoria: 2, nome: 'Placa de Vídeo NVIDIA GeForce RTX 4060 8GB', descricao: 'Arquitetura Ada Lovelace com DLSS 3, Ray Tracing e refrigeração dual-fan.', preco: 1999.90, estoque: 8, imagem: '' },
+      { id: 5, id_categoria: 3, nome: 'Monitor Gamer AOC Hero 24" 144Hz 1ms IPS', descricao: 'Painel IPS Full HD 144Hz, tempo de resposta 1ms MPRT e AMD FreeSync.', preco: 949.00, estoque: 12, imagem: '' },
+      { id: 6, id_categoria: 2, nome: 'SSD NVMe Kingston Fury Renegade 1TB PCIe 4.0', descricao: 'Leitura de até 7.300MB/s e gravação de 6.000MB/s com dissipador em grafeno.', preco: 579.90, estoque: 25, imagem: '' }
     ];
 
     const INITIAL_USERS = [
@@ -510,14 +614,17 @@
     ];
 
     // Estado em LocalStorage
+    let categories = JSON.parse(localStorage.getItem('gs_categories')) || INITIAL_CATEGORIES;
     let products = JSON.parse(localStorage.getItem('gs_products')) || INITIAL_PRODUCTS;
     let users = JSON.parse(localStorage.getItem('gs_users')) || INITIAL_USERS;
     let currentUser = JSON.parse(localStorage.getItem('gs_currentUser')) || null;
     let cart = JSON.parse(localStorage.getItem('gs_cart')) || [];
     let orders = JSON.parse(localStorage.getItem('gs_orders')) || [];
     let selectedCategory = 0;
+    let currentProductImage = '';
 
     function saveState() {
+      localStorage.setItem('gs_categories', JSON.stringify(categories));
       localStorage.setItem('gs_products', JSON.stringify(products));
       localStorage.setItem('gs_users', JSON.stringify(users));
       localStorage.setItem('gs_currentUser', JSON.stringify(currentUser));
@@ -537,7 +644,7 @@
     }
 
     function getCategoryName(id) {
-      const cat = INITIAL_CATEGORIES.find(c => c.id === Number(id));
+      const cat = categories.find(c => c.id === Number(id));
       return cat ? cat.nome : 'Geral';
     }
 
@@ -549,6 +656,79 @@
         <circle cx="15" cy="11" r="1" fill="#7c3aed"/>
         <circle cx="18" cy="13" r="1" fill="#7c3aed"/>
       </svg>`;
+    }
+
+    function renderProductMedia(product) {
+      if (product && product.imagem) {
+        return `<img src="${product.imagem}" alt="${product.nome}" onerror="this.replaceWith(createFallbackIcon())" />`;
+      }
+      return getProductSVG();
+    }
+
+    function createFallbackIcon() {
+      const div = document.createElement('div');
+      div.innerHTML = getProductSVG();
+      return div.firstElementChild;
+    }
+
+    // Foto do produto no cadastro (arquivo ou URL)
+    function updateImagePreview() {
+      const previewEl = document.getElementById('prod-foto-preview');
+      const statusEl = document.getElementById('prod-foto-status');
+      if (!previewEl || !statusEl) return;
+
+      if (currentProductImage) {
+        previewEl.innerHTML = `<img src="${currentProductImage}" alt="Prévia do produto" />`;
+        statusEl.textContent = currentProductImage.startsWith('data:')
+          ? 'Imagem carregada do dispositivo.'
+          : 'Imagem vinculada por URL.';
+      } else {
+        previewEl.innerHTML = getProductSVG();
+        statusEl.textContent = 'Sem foto definida (usará ícone padrão).';
+      }
+    }
+
+    function handleProductImageFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showToast('Selecione um arquivo de imagem válido.');
+        event.target.value = '';
+        return;
+      }
+
+      if (file.size > 2 * 1024 * 1024) {
+        showToast('Escolha uma imagem de até 2 MB.');
+        event.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        currentProductImage = e.target.result;
+        const urlInput = document.getElementById('prod-foto-url');
+        if (urlInput) urlInput.value = '';
+        updateImagePreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleProductImageUrl(event) {
+      const url = event.target.value.trim();
+      const fileInput = document.getElementById('prod-foto-arquivo');
+      if (fileInput) fileInput.value = '';
+      currentProductImage = url;
+      updateImagePreview();
+    }
+
+    function clearProductImage() {
+      currentProductImage = '';
+      const fileInput = document.getElementById('prod-foto-arquivo');
+      const urlInput = document.getElementById('prod-foto-url');
+      if (fileInput) fileInput.value = '';
+      if (urlInput) urlInput.value = '';
+      updateImagePreview();
     }
 
     // Navegação
@@ -581,7 +761,10 @@
       document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
       document.getElementById(`sec-${sec}`).classList.add('active');
 
-      if (sec === 'catalogo') renderCatalog();
+      if (sec === 'catalogo') {
+        renderCategories();
+        renderCatalog();
+      }
       if (sec === 'carrinho') renderCart();
       if (sec === 'pedidos') renderOrders();
       if (sec === 'admin') renderAdmin();
@@ -591,7 +774,7 @@
     function renderCategories() {
       const container = document.getElementById('category-filters');
       let html = `<button class="cat-btn ${selectedCategory === 0 ? 'active' : ''}" onclick="filterCategory(0)">Todos</button>`;
-      INITIAL_CATEGORIES.forEach(cat => {
+      categories.forEach(cat => {
         html += `<button class="cat-btn ${selectedCategory === cat.id ? 'active' : ''}" onclick="filterCategory(${cat.id})">${cat.nome}</button>`;
       });
       container.innerHTML = html;
@@ -620,7 +803,7 @@
 
       grid.innerHTML = filtered.map(p => `
         <div class="card">
-          <div class="card-img">${getProductSVG()}</div>
+          <div class="card-img">${renderProductMedia(p)}</div>
           <div class="card-body">
             <div class="card-cat">${getCategoryName(p.id_categoria)}</div>
             <div class="card-title">${p.nome}</div>
@@ -825,16 +1008,57 @@
       showSection('catalogo');
     }
 
-    // Admin
-    function renderAdmin() {
+    // Categorias e Admin
+    function populateCategorySelect(selectedId) {
       const select = document.getElementById('prod-cat');
-      select.innerHTML = INITIAL_CATEGORIES.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+      if (!select) return;
+      select.innerHTML = categories.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+      if (selectedId) {
+        select.value = String(selectedId);
+      }
+    }
+
+    function renderAdminCategoriesList() {
+      const container = document.getElementById('admin-categories-list');
+      if (!container) return;
+      container.innerHTML = categories.map(c => `<span class="cat-chip">${c.nome}</span>`).join('');
+    }
+
+    function saveCategory(e) {
+      e.preventDefault();
+      const input = document.getElementById('cat-nome');
+      const nome = input.value.trim();
+      if (!nome) return;
+
+      const alreadyExists = categories.some(c => c.nome.toLowerCase() === nome.toLowerCase());
+      if (alreadyExists) {
+        showToast('Essa categoria já existe!');
+        return;
+      }
+
+      const nextId = categories.reduce((max, c) => Math.max(max, Number(c.id) || 0), 0) + 1;
+      const newCat = { id: nextId, nome };
+      categories.push(newCat);
+      saveState();
+
+      input.value = '';
+      renderCategories();
+      renderAdminCategoriesList();
+      populateCategorySelect(newCat.id);
+      showToast(`Categoria "${nome}" cadastrada!`);
+    }
+
+    function renderAdmin() {
+      populateCategorySelect();
+      renderAdminCategoriesList();
+      updateImagePreview();
 
       const list = document.getElementById('admin-products-list');
       list.innerHTML = `
         <table>
           <thead>
             <tr>
+              <th>Foto</th>
               <th>Produto</th>
               <th>Categoria</th>
               <th>Preço</th>
@@ -845,6 +1069,7 @@
           <tbody>
             ${products.map(p => `
               <tr>
+                <td>${p.imagem ? `<img src="${p.imagem}" alt="${p.nome}" class="admin-thumb" />` : `<span style="color: var(--text-muted); font-size: 0.8rem;">SVG</span>`}</td>
                 <td>${p.nome}</td>
                 <td>${getCategoryName(p.id_categoria)}</td>
                 <td>${formatBRL(p.preco)}</td>
@@ -865,12 +1090,14 @@
         nome: document.getElementById('prod-nome').value.trim(),
         descricao: document.getElementById('prod-desc').value.trim(),
         preco: parseFloat(document.getElementById('prod-preco').value),
-        estoque: parseInt(document.getElementById('prod-estoque').value, 10)
+        estoque: parseInt(document.getElementById('prod-estoque').value, 10),
+        imagem: currentProductImage
       };
 
       products.push(newProd);
       saveState();
       e.target.reset();
+      currentProductImage = '';
       renderAdmin();
       showToast('Produto cadastrado!');
     }
